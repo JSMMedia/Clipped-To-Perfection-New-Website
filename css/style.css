@@ -607,6 +607,11 @@ body {
     font-size: 14px;
 }
 
+.footer-bottom a {
+    color: inherit;
+    text-decoration: underline;
+}
+
 /* FLOATING CONTACT BUTTON WITH POPUP */
 .floating-contact {
     position: fixed;
