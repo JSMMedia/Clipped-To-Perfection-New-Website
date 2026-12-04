@@ -1157,7 +1157,7 @@ html, body { overflow-x: hidden; }
   .hero { padding: 110px 20px; }
 }
 
-/* Hide "Get A Free Estimate" button in HEADER on mobile only */
+/* Hide "Contact Us" header button in HEADER on mobile only */
 @media (max-width: 968px) {
   .header .header-cta,
   .header .btn-header {
