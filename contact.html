@@ -25,6 +25,8 @@
                 font-size: 16px !important; /* Prevents iOS zoom on focus */
             }
         }
+            .field-error { color: #c62828; font-size: 14px; margin-top: 6px; display: none; }
+            .field-invalid { border-color: #c62828 !important; }
     </style>
 </head>
 <body>
@@ -94,7 +96,7 @@
                         <h2 style="margin-bottom: 15px; color: #1e3a5f; text-align: center; font-size: 36px;">Send Us a Message</h2>
                         <p style="color: #666; margin-bottom: 40px; text-align: center; font-size: 18px;">Fill out the form below and we'll get back to you as soon as possible.</p>
                         
-                        <form id="contactForm" style="display: flex; flex-direction: column; gap: 20px;">
+                        <form id="contactForm" novalidate style="display: flex; flex-direction: column; gap: 20px;">
 
                             <div>
                                 <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #1e3a5f;">Name *</label>
@@ -221,6 +223,55 @@
         </div>
     </div>
 
+
+    <!-- Form validation: shows a message under each field that needs fixing -->
+    <script>
+    (function () {
+        var form = document.getElementById('contactForm');
+        var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        var digitsOk = function (v) { var d = v.replace(/\D/g, ''); return d.length >= 10 && d.length <= 11; };
+        var rules = [
+            { name: 'name',    test: function (v) { return v.trim().length > 0; }, msg: 'Please enter your name.' },
+            { name: 'email',   test: function (v) { return emailRe.test(v.trim()); }, msg: 'Please enter a valid email address, like name@example.com.' },
+            { name: 'phone',   test: function (v) { return digitsOk(v); }, msg: 'Please enter a valid 10-digit phone number, like 352-212-5603.' },
+            { name: 'service', test: function (v) { return v !== ''; }, msg: 'Please select a service.' },
+            { name: 'address', test: function (v) { return v.trim().length > 0; }, msg: 'Please enter the service address.' }
+        ];
+        rules.forEach(function (r) {
+            var el = form.querySelector('[name="' + r.name + '"]');
+            var err = document.createElement('div');
+            err.className = 'field-error';
+            err.id = r.name + '-error';
+            err.setAttribute('role', 'alert');
+            el.insertAdjacentElement('afterend', err);
+            el.setAttribute('aria-describedby', err.id);
+            r.el = el; r.err = err;
+            var clear = function () {
+                if (r.test(el.value)) { err.style.display = 'none'; el.classList.remove('field-invalid'); el.removeAttribute('aria-invalid'); }
+            };
+            el.addEventListener('input', clear);
+            el.addEventListener('change', clear);
+        });
+        form.addEventListener('submit', function (e) {
+            var first = null;
+            rules.forEach(function (r) {
+                if (r.test(r.el.value)) {
+                    r.err.style.display = 'none'; r.el.classList.remove('field-invalid'); r.el.removeAttribute('aria-invalid');
+                } else {
+                    r.err.textContent = r.msg; r.err.style.display = 'block';
+                    r.el.classList.add('field-invalid'); r.el.setAttribute('aria-invalid', 'true');
+                    if (!first) first = r.el;
+                }
+            });
+            if (first) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                first.focus({ preventScroll: true });
+            }
+        });
+    })();
+    </script>
 
     <!-- Google Forms Submission Script (DO NOT TOUCH) -->
     <script>
