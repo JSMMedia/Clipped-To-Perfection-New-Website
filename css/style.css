@@ -1207,3 +1207,15 @@ html {
     padding: 40px 20px !important;
   }
 }
+
+/* Legal pages (Privacy Policy, Terms of Service): left-aligned body text */
+.legal-content p,
+.legal-content h2,
+.legal-content li {
+    text-align: left;
+}
+@media (max-width: 600px) {
+    .legal-content {
+        padding: 28px 20px !important;
+    }
+}
