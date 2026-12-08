@@ -137,11 +137,18 @@
                                 <textarea name="message" rows="5" style="width: 100%; padding: 12px 15px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;"></textarea>
                             </div>
 
-                            <!-- SMS consent (A2P 10DLC): must stay unchecked by default -->
+                            <!-- SMS consent (A2P 10DLC): both boxes must stay unchecked by default and stay separate -->
                             <div style="display: flex; gap: 12px; align-items: flex-start; background: #f8f9fa; padding: 16px; border-radius: 8px;">
                                 <input type="checkbox" name="smsConsent" id="smsConsent" value="yes" style="width: 22px; height: 22px; margin-top: 3px; flex-shrink: 0;">
                                 <label for="smsConsent" style="font-size: 14px; line-height: 1.6; color: #555;">
-                                    By checking this box, I agree to receive text messages from Clipped to Perfection at the mobile number I provided, including replies to my inquiry, scheduling, and service updates. Message frequency varies. Message and data rates may apply. Reply STOP to opt out at any time or HELP for help. Consent is not a condition of any purchase or service. Mobile information will not be shared with third parties or affiliates for marketing or promotional purposes. See our <a href="privacy-policy.html" style="color: #1e3a5f; text-decoration: underline;">Privacy Policy</a> and <a href="terms-of-service.html" style="color: #1e3a5f; text-decoration: underline;">Terms of Service</a>.
+                                    <strong>Service texts (optional):</strong> By checking this box, I agree to receive text messages from Clipped to Perfection at the mobile number I provided about my request and service, including replies to my inquiry, scheduling and appointment reminders, arrival and weather updates, job completion photos, invoices and payment reminders, and requests to review our service. Message frequency varies. Message and data rates may apply. Reply STOP to opt out at any time or HELP for help. Consent is not a condition of any purchase or service. Mobile information will not be shared with third parties or affiliates for marketing or promotional purposes. See our <a href="privacy-policy.html" style="color: #1e3a5f; text-decoration: underline;">Privacy Policy</a> and <a href="terms-of-service.html" style="color: #1e3a5f; text-decoration: underline;">Terms of Service</a>.
+                                </label>
+                            </div>
+
+                            <div style="display: flex; gap: 12px; align-items: flex-start; background: #f8f9fa; padding: 16px; border-radius: 8px;">
+                                <input type="checkbox" name="smsMarketingConsent" id="smsMarketingConsent" value="yes" style="width: 22px; height: 22px; margin-top: 3px; flex-shrink: 0;">
+                                <label for="smsMarketingConsent" style="font-size: 14px; line-height: 1.6; color: #555;">
+                                    <strong>Offers and seasonal reminders (optional):</strong> By checking this box, I agree to receive occasional marketing text messages from Clipped to Perfection at the mobile number I provided, such as seasonal service reminders and special offers. Up to 4 messages per month. Message and data rates may apply. Reply STOP to opt out at any time or HELP for help. Consent is not a condition of any purchase or service.
                                 </label>
                             </div>
 
@@ -286,7 +293,8 @@
         formData.append('entry.776564255', form.querySelector('[name="address"]').value);
         var smsConsent = form.querySelector('[name="smsConsent"]').checked ? 'YES' : 'NO';
         var messageText = form.querySelector('[name="message"]').value;
-        formData.append('entry.115339051', (messageText ? messageText + '\n\n' : '') + '[SMS consent: ' + smsConsent + ' | ' + new Date().toISOString() + ']');
+        var smsMarketingConsent = form.querySelector('[name="smsMarketingConsent"]').checked ? 'YES' : 'NO';
+        formData.append('entry.115339051', (messageText ? messageText + '\n\n' : '') + '[SMS consent: ' + smsConsent + ' | Marketing SMS consent: ' + smsMarketingConsent + ' | ' + new Date().toISOString() + ']');
 
         fetch('https://docs.google.com/forms/d/e/1FAIpQLSf1w2-MJQJttF3Xys7FwVWAc9lR0S0t89VX4WzdgRzP-ro36Q/formResponse', {
             method: 'POST',
