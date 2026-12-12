@@ -152,7 +152,11 @@
                                 </label>
                             </div>
 
-                            <button type="submit" style="background: #5cb85c; color: white; padding: 16px 40px; border: none; border-radius: 50px; font-size: 18px; font-weight: 700; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 15px rgba(92,184,92,0.3);">SEND MESSAGE</button>
+                            <!-- Cloudflare Turnstile (Managed). Send stays disabled until the check passes. -->
+                            <div id="turnstileWidget"></div>
+                            <div id="formStatus" role="alert" style="display: none; color: #c62828; font-size: 15px; font-weight: 600;"></div>
+
+                            <button type="submit" id="sendBtn" disabled style="background: #5cb85c; color: white; padding: 16px 40px; border: none; border-radius: 50px; font-size: 18px; font-weight: 700; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 15px rgba(92,184,92,0.3);">SEND MESSAGE</button>
                         </form>
                     </div>
                 </div>
@@ -296,17 +300,63 @@
         var smsMarketingConsent = form.querySelector('[name="smsMarketingConsent"]').checked ? 'YES' : 'NO';
         formData.append('entry.115339051', (messageText ? messageText + '\n\n' : '') + '[SMS consent: ' + smsConsent + ' | Marketing SMS consent: ' + smsMarketingConsent + ' | ' + new Date().toISOString() + ']');
 
-        fetch('https://docs.google.com/forms/d/e/1FAIpQLSf1w2-MJQJttF3Xys7FwVWAc9lR0S0t89VX4WzdgRzP-ro36Q/formResponse', {
+        // Turnstile token: /api/contact verifies it, then forwards the entry.* fields to the Google Form.
+        formData.append('cf-turnstile-response', window.ctpTurnstileToken || '');
+        window.ctpSetSending(true);
+
+        fetch('/api/contact', {
             method: 'POST',
-            body: formData,
-            mode: 'no-cors'
-        }).then(function() {
-            window.location.href = '/success.html';
+            body: formData
+        }).then(function(res) {
+            if (res.ok) { window.location.href = '/success.html'; return; }
+            if (res.status === 403) { window.ctpFormError('Please complete the check and try again.'); return; }
+            window.ctpFormError('Please call us at (352) 212-5603.');
         }).catch(function() {
-            window.location.href = '/success.html';
+            window.ctpFormError('Please call us at (352) 212-5603.');
         });
     });
     </script>
+
+    <!-- Cloudflare Turnstile -->
+    <script>
+    (function () {
+        var btn = document.getElementById('sendBtn');
+        var status = document.getElementById('formStatus');
+        var widgetId = null;
+        window.ctpTurnstileToken = '';
+        function setEnabled(on) {
+            btn.disabled = !on;
+            btn.style.opacity = on ? '1' : '0.55';
+            btn.style.cursor = on ? 'pointer' : 'not-allowed';
+        }
+        function showStatus(msg) {
+            status.textContent = msg;
+            status.style.display = msg ? 'block' : 'none';
+        }
+        setEnabled(false);
+        window.ctpSetSending = function (on) {
+            if (on) { setEnabled(false); btn.textContent = 'SENDING...'; showStatus(''); }
+        };
+        // Any failed send: show the message, get a fresh token (tokens are single-use)
+        window.ctpFormError = function (msg) {
+            btn.textContent = 'SEND MESSAGE';
+            showStatus(msg);
+            window.ctpTurnstileToken = '';
+            setEnabled(false);
+            if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId);
+        };
+        window.ctpTurnstileReady = function () {
+            widgetId = window.turnstile.render('#turnstileWidget', {
+                sitekey: '0x4AAAAAAGr4jh8zMwlOV0h-',
+                action: 'contact',
+                callback: function (token) { window.ctpTurnstileToken = token; setEnabled(true); },
+                'expired-callback': function () { window.ctpTurnstileToken = ''; setEnabled(false); showStatus('Please complete the check and try again.'); window.turnstile.reset(widgetId); },
+                'error-callback': function () { window.ctpTurnstileToken = ''; setEnabled(false); showStatus('Please complete the check and try again.'); }
+            });
+        };
+    })();
+    </script>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=ctpTurnstileReady" async defer></script>
 
 
     <!-- Floating contact button toggle -->
