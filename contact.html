@@ -334,10 +334,10 @@
         var messageText = form.querySelector('[name="message"]').value;
         var smsMarketingConsent = form.querySelector('[name="smsMarketingConsent"]').checked ? 'YES' : 'NO';
         formData.append('entry.115339051', (messageText ? messageText + '\n\n' : '') + '[SMS consent: ' + smsConsent + ' | Marketing SMS consent: ' + smsMarketingConsent + ' | ' + new Date().toISOString() + ']');
-        // "How did you hear about us?" - replace HEARD_ENTRY / HEARD_OTHER_ENTRY with the Google Form entry IDs before deploying
+        // "How did you hear about us?" and "Referral or other details"
         var heardAbout = form.querySelector('[name="heardAbout"]').value;
-        formData.append('entry.HEARD_ENTRY', heardAbout);
-        formData.append('entry.HEARD_OTHER_ENTRY', (heardAbout === 'Referral' || heardAbout === 'Other') ? form.querySelector('[name="heardOther"]').value.trim() : '');
+        formData.append('entry.1238688125', heardAbout);
+        formData.append('entry.1315665498', (heardAbout === 'Referral' || heardAbout === 'Other') ? form.querySelector('[name="heardOther"]').value.trim() : '');
 
         // Turnstile token: /api/contact verifies it, then forwards the entry.* fields to the Google Form.
         formData.append('cf-turnstile-response', window.ctpTurnstileToken || '');
