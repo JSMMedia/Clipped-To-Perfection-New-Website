@@ -133,6 +133,26 @@
                             </div>
 
                             <div>
+                                <label for="heardAbout" style="display: block; margin-bottom: 8px; font-weight: 600; color: #1e3a5f;">How did you hear about us? *</label>
+                                <select name="heardAbout" id="heardAbout" required style="width: 100%; padding: 12px 15px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
+                                    <option value="">Select one...</option>
+                                    <option value="Advertisement (Google Ads, Facebook, Instagram, YouTube, etc.)">Advertisement (Google Ads, Facebook, Instagram, YouTube, etc.)</option>
+                                    <option value="Social media (Facebook, Instagram, TikTok, Nextdoor, etc.)">Social media (Facebook, Instagram, TikTok, Nextdoor, etc.)</option>
+                                    <option value="Google search / online search">Google search / online search</option>
+                                    <option value="Google Maps / Google Business listing">Google Maps / Google Business listing</option>
+                                    <option value="Referral">Referral</option>
+                                    <option value="Saw our truck, trailer or yard sign">Saw our truck, trailer or yard sign</option>
+                                    <option value="Past or current customer">Past or current customer</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            <div id="heardOtherWrap" style="display: none;">
+                                <label for="heardOther" id="heardOtherLabel" style="display: block; margin-bottom: 8px; font-weight: 600; color: #1e3a5f;">Who referred you? (optional)</label>
+                                <input type="text" name="heardOther" id="heardOther" maxlength="200" style="width: 100%; padding: 12px 15px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
+                            </div>
+
+                            <div>
                                 <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #1e3a5f;">Message</label>
                                 <textarea name="message" rows="5" style="width: 100%; padding: 12px 15px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;"></textarea>
                             </div>
@@ -246,8 +266,23 @@
             { name: 'email',   test: function (v) { return emailRe.test(v.trim()); }, msg: 'Please enter a valid email address, like name@example.com.' },
             { name: 'phone',   test: function (v) { return digitsOk(v); }, msg: 'Please enter a valid 10-digit phone number, like 352-212-5603.' },
             { name: 'service', test: function (v) { return v !== ''; }, msg: 'Please select a service.' },
-            { name: 'address', test: function (v) { return v.trim().length > 0; }, msg: 'Please enter the service address.' }
+            { name: 'address', test: function (v) { return v.trim().length > 0; }, msg: 'Please enter the service address.' },
+            { name: 'heardAbout', test: function (v) { return v !== ''; }, msg: 'Please tell us how you heard about us.' },
+            { name: 'heardOther', test: function (v) { return form.querySelector('[name="heardAbout"]').value !== 'Other' || v.trim().length > 0; }, msg: 'Please tell us how you heard about us.' }
         ];
+        // "How did you hear about us?" follow-up box: optional for Referral, required for Other, hidden otherwise
+        var heardSel = form.querySelector('[name="heardAbout"]');
+        var heardWrap = document.getElementById('heardOtherWrap');
+        var heardLabel = document.getElementById('heardOtherLabel');
+        var heardInput = document.getElementById('heardOther');
+        heardSel.addEventListener('change', function () {
+            var v = heardSel.value;
+            if (v === 'Referral') { heardLabel.textContent = 'Who referred you? (optional)'; heardInput.required = false; heardWrap.style.display = 'block'; }
+            else if (v === 'Other') { heardLabel.textContent = 'Please tell us *'; heardInput.required = true; heardWrap.style.display = 'block'; }
+            else { heardInput.required = false; heardInput.value = ''; heardWrap.style.display = 'none'; }
+            var err = document.getElementById('heardOther-error');
+            if (err) { err.style.display = 'none'; heardInput.classList.remove('field-invalid'); heardInput.removeAttribute('aria-invalid'); }
+        });
         rules.forEach(function (r) {
             var el = form.querySelector('[name="' + r.name + '"]');
             var err = document.createElement('div');
@@ -299,6 +334,10 @@
         var messageText = form.querySelector('[name="message"]').value;
         var smsMarketingConsent = form.querySelector('[name="smsMarketingConsent"]').checked ? 'YES' : 'NO';
         formData.append('entry.115339051', (messageText ? messageText + '\n\n' : '') + '[SMS consent: ' + smsConsent + ' | Marketing SMS consent: ' + smsMarketingConsent + ' | ' + new Date().toISOString() + ']');
+        // "How did you hear about us?" - replace HEARD_ENTRY / HEARD_OTHER_ENTRY with the Google Form entry IDs before deploying
+        var heardAbout = form.querySelector('[name="heardAbout"]').value;
+        formData.append('entry.HEARD_ENTRY', heardAbout);
+        formData.append('entry.HEARD_OTHER_ENTRY', (heardAbout === 'Referral' || heardAbout === 'Other') ? form.querySelector('[name="heardOther"]').value.trim() : '');
 
         // Turnstile token: /api/contact verifies it, then forwards the entry.* fields to the Google Form.
         formData.append('cf-turnstile-response', window.ctpTurnstileToken || '');
