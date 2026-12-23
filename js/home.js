@@ -237,7 +237,7 @@
         offset: [0, 0],
         // Keeps popups clear of the zoom buttons
         autoPanPaddingTopLeft: wide.matches ? [66, 12] : [12, 12],
-        autoPanPaddingBottomRight: wide.matches ? [12, 12] : [66, 12]
+        autoPanPaddingBottomRight: wide.matches ? [12, 76] : [66, 60]
       });
       marker.on('popupopen', function () { setActive(city, true); });
       marker.on('popupclose', function () { setActive(city, false); });
