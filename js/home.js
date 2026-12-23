@@ -54,10 +54,13 @@
       more.type = 'button';
       more.hidden = true;
       more.setAttribute('aria-expanded', 'false');
+      var open = false;
       more.addEventListener('click', function () {
-        var open = text.classList.toggle('clamp') === false;
+        open = !open;
         more.textContent = open ? 'Show less' : 'Read more';
         more.setAttribute('aria-expanded', String(open));
+        function flip() { text.classList.toggle('clamp', !open); }
+        if (CTP.fx.grow) CTP.fx.grow(text, open, flip); else flip();
       });
       node.append(text, more);
     }
@@ -104,7 +107,10 @@
       prev.disabled = rail.scrollLeft <= 2;
       next.disabled = atEnd;
       var text = (index + 1) + ' of ' + cards.length;
-      if (label.textContent !== text) label.textContent = text;
+      if (label.textContent === text) return;
+      var first = !label.textContent, up = parseInt(text, 10) > parseInt(label.textContent, 10);
+      label.textContent = text;
+      if (!first && CTP.fx.roll) CTP.fx.roll(label, up);
     }
     function move(by) {
       var from = Math.round(rail.scrollLeft / step());
@@ -116,6 +122,7 @@
     window.addEventListener('resize', measure);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
     measure();
+    CTP.tell('reviews', section);
   }
   fetch('/data/reviews.json').then(function (r) { return r.ok ? r.json() : null; }).then(showReviews).catch(function () {});
 
@@ -239,8 +246,14 @@
         autoPanPaddingTopLeft: wide.matches ? [66, 12] : [12, 12],
         autoPanPaddingBottomRight: wide.matches ? [12, 76] : [66, 60]
       });
-      marker.on('popupopen', function () { setActive(city, true); });
-      marker.on('popupclose', function () { setActive(city, false); });
+      marker.on('popupopen', function (e) {
+        setActive(city, true);
+        if (CTP.fx.popup) CTP.fx.popup(true, e.popup.getContent(), marker.getElement());
+      });
+      marker.on('popupclose', function (e) {
+        setActive(city, false);
+        if (CTP.fx.popup) CTP.fx.popup(false, e.popup.getContent());
+      });
       name(marker, city);
       marker.on('keypress', function (e) { // Enter on a pin: move into its popup
         if (e.originalEvent.key === 'Enter') setTimeout(function () {
@@ -257,7 +270,9 @@
       });
       fit();
     });
-    open(wide.matches ? 'Dade City' : 'Crystal River');
+    var first = wide.matches ? 'Dade City' : 'Crystal River';
+    open(first);
+    CTP.tell('map', { box: box, map: map, markers: markers, home: CITIES.Lecanto, popup: markers[first].getPopup().getContent() });
   }
   function name(marker, city) {
     marker.getElement().setAttribute('aria-label', city);
@@ -275,6 +290,10 @@
   }, { rootMargin: '500px 0px' }).observe(box);
 
   buttons.forEach(function (button) {
+    button.addEventListener('pointerenter', function (e) {
+      var marker = markers[button.dataset.city];
+      if (e.pointerType === 'mouse' && marker && CTP.fx.hop) CTP.fx.hop(marker.getElement());
+    });
     button.addEventListener('click', function () {
       var place = box.getBoundingClientRect(), top = $('.hd').offsetHeight + 12;
       if (stacked.matches && (place.top < top - 12 || place.bottom > window.innerHeight)) {

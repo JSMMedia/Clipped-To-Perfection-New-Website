@@ -11,6 +11,14 @@
 <link rel="stylesheet" href="css/style.css">
 <script src="js/site.js" defer></script>
 <script src="js/contact.js" defer></script>
+<!-- partial:motion -->
+<script>/* .motion hides start positions until js/motion.js takes over; after 2.5s without it, everything shows */
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('motion');setTimeout(function(){if(!(window.CTP&&CTP.moving))document.documentElement.classList.remove('motion')},2500)}</script>
+<script src="js/vendor/gsap.min.js" defer></script>
+<script src="js/vendor/ScrollTrigger.min.js" defer></script>
+<script src="js/vendor/SplitText.min.js" defer></script>
+<script src="js/motion.js" defer></script>
+<!-- /partial:motion -->
 </head>
 <body class="site">
 <!-- partial:header -->

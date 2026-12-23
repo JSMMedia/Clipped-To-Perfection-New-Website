@@ -10,6 +10,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&amp;display=swap">
 <link rel="stylesheet" href="css/style.css">
 <script src="js/site.js" defer></script>
+<!-- partial:motion -->
+<script>/* .motion hides start positions until js/motion.js takes over; after 2.5s without it, everything shows */
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('motion');setTimeout(function(){if(!(window.CTP&&CTP.moving))document.documentElement.classList.remove('motion')},2500)}</script>
+<script src="js/vendor/gsap.min.js" defer></script>
+<script src="js/vendor/ScrollTrigger.min.js" defer></script>
+<script src="js/vendor/SplitText.min.js" defer></script>
+<script src="js/motion.js" defer></script>
+<!-- /partial:motion -->
 </head>
 <body class="site">
 <!-- partial:header -->
@@ -81,7 +89,7 @@
 <section class="sx">
   <img src="images/home3.webp" srcset="images/sm/home3-800.webp 800w, images/home3.webp 952w" sizes="100vw" alt="" width="952" height="1267" fetchpriority="high">
   <div class="card">
-    <div class="chk"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
+    <div class="chk"><span class="chkring" aria-hidden="true"></span><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
     <h1>Message Sent Successfully!</h1>
     <p>Thank you for contacting <strong>Clipped to Perfection</strong>!</p>
     <p>We've received your message and will get back to you as soon as possible.</p>

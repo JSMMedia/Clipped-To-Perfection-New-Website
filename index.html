@@ -30,6 +30,14 @@
 <link rel="stylesheet" href="css/style.css">
 <script src="js/site.js" defer></script>
 <script src="js/home.js" defer></script>
+<!-- partial:motion -->
+<script>/* .motion hides start positions until js/motion.js takes over; after 2.5s without it, everything shows */
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('motion');setTimeout(function(){if(!(window.CTP&&CTP.moving))document.documentElement.classList.remove('motion')},2500)}</script>
+<script src="js/vendor/gsap.min.js" defer></script>
+<script src="js/vendor/ScrollTrigger.min.js" defer></script>
+<script src="js/vendor/SplitText.min.js" defer></script>
+<script src="js/motion.js" defer></script>
+<!-- /partial:motion -->
 <noscript><style>.mapbox{display:none !important}</style></noscript>
 <script type="application/ld+json">
 {
@@ -159,7 +167,7 @@
     </div>
   </div>
   <figure class="media">
-    <div class="mediaclip"><img src="images/hero-bg.webp" srcset="images/sm/hero-bg-800.webp 800w, images/hero-bg.webp 1267w" sizes="(min-width: 900px) 50vw, 100vw" alt="Freshly striped lawn at a waterfront home" width="1267" height="952" class="main" fetchpriority="high"></div>
+    <div class="mediaclip"><span class="mow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><img src="images/hero-bg.webp" srcset="images/sm/hero-bg-800.webp 800w, images/hero-bg.webp 1267w" sizes="(min-width: 900px) 50vw, 100vw" alt="Freshly striped lawn at a waterfront home" width="1267" height="952" class="main" fetchpriority="high"></div>
     <img src="images/lawn-care-1.webp" srcset="images/sm/lawn-care-1-800.webp 800w, images/lawn-care-1.webp 1920w" sizes="260px" alt="Mowing stripes into a large lawn" width="1920" height="1440" loading="lazy" class="inset">
   </figure>
 </section>
@@ -202,7 +210,7 @@
 
 <section class="own">
   <div class="wrap">
-    <div class="ph"><img src="images/our-team.webp" srcset="images/sm/our-team-800.webp 800w, images/our-team.webp 1560w" sizes="(min-width: 900px) 70vw, 110vw" alt="Clipped to Perfection Team" width="1560" height="1170" loading="lazy"></div>
+    <div class="ph"><span class="mow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><img src="images/our-team.webp" srcset="images/sm/our-team-800.webp 800w, images/our-team.webp 1560w" sizes="(min-width: 900px) 70vw, 110vw" alt="Clipped to Perfection Team" width="1560" height="1170" loading="lazy"></div>
     <div class="txt">
       <h2 class="h2">Meet the Owner &amp; Our Team</h2>
       <p>Clipped to Perfection is a locally owned and operated lawn care and landscaping company proudly serving Citrus County, Florida and the surrounding areas. We specialize in lawn care and landscaping, and we take pride in delivering quality work for both residential and commercial properties.</p>
@@ -295,7 +303,7 @@
         <p>Contact us today to discuss your landscaping or lawn care project and your property's needs.</p>
         <a class="btn" href="contact.html">CONTACT US</a>
       </div>
-      <div class="im"><img src="images/rock-mulch-1.webp" srcset="images/sm/rock-mulch-1-800.webp 800w, images/rock-mulch-1.webp 1920w" sizes="(min-width: 900px) 50vw, 100vw" alt="Fresh mulch beds and trimmed shrubs under oak trees" width="1920" height="1440" loading="lazy"></div>
+      <div class="im"><span class="mow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><img src="images/rock-mulch-1.webp" srcset="images/sm/rock-mulch-1-800.webp 800w, images/rock-mulch-1.webp 1920w" sizes="(min-width: 900px) 50vw, 100vw" alt="Fresh mulch beds and trimmed shrubs under oak trees" width="1920" height="1440" loading="lazy"></div>
     </div>
   </div>
 </section>

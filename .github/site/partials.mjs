@@ -1,4 +1,4 @@
-// Stamps the shared header, footer and contact button into every page.
+// Stamps the shared motion scripts, header, footer and contact button into every page.
 //
 //   node .github/site/partials.mjs          write the pages
 //   node .github/site/partials.mjs --check  only report pages that are out of date
@@ -24,7 +24,7 @@ const pages = {
   'text-messaging.html': '',
 };
 
-const partials = ['header', 'footer', 'fab'].map((name) => ({
+const partials = ['motion', 'header', 'footer', 'fab'].map((name) => ({
   name,
   html: readFileSync(join(here, 'partials', `${name}.html`), 'utf8').trim(),
 }));

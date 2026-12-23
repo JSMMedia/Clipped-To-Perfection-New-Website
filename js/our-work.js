@@ -48,17 +48,25 @@
     var current = 0, holdUntil = 0, queued = false;
 
     /* The green layer is a full green copy of the chips, clipped to the current one */
-    function place() {
-      var a = links[current], w = layer.offsetWidth, h = layer.offsetHeight;
-      layer.style.clipPath = 'inset(' + a.offsetTop + 'px ' + (w - a.offsetLeft - a.offsetWidth) + 'px ' +
-        (h - a.offsetTop - a.offsetHeight) + 'px ' + a.offsetLeft + 'px round 22px)';
+    function draw(box) {
+      layer.style.clipPath = 'inset(' + box.t + 'px ' + box.r + 'px ' + box.b + 'px ' + box.l + 'px round 22px)';
     }
+    function place(a, glide) {
+      var box = {
+        t: a.offsetTop,
+        r: layer.offsetWidth - a.offsetLeft - a.offsetWidth,
+        b: layer.offsetHeight - a.offsetTop - a.offsetHeight,
+        l: a.offsetLeft
+      };
+      if (CTP.fx.glide) CTP.fx.glide(box, glide || 0, draw); else draw(box);
+    }
+    function settle() { place(links[current]); }
     function mark(index) {
       if (index === current) return;
       links[current].removeAttribute('aria-current');
       current = index;
       links[current].setAttribute('aria-current', 'true');
-      place();
+      place(links[current], 0.42);
       if (row.scrollWidth > row.clientWidth) {
         row.scrollTo({
           left: links[current].offsetLeft - (row.clientWidth - links[current].offsetWidth) / 2,
@@ -85,26 +93,50 @@
       holdUntil = Date.now() + 1100;
       setTimeout(spy, 1150);
     });
-    window.addEventListener('resize', place);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+    /* The layer also follows the mouse and the keyboard, then goes back to the current section */
+    links.forEach(function (a) {
+      a.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && CTP.fx.glide) place(a, 0.32); });
+      a.addEventListener('focus', function () { if (CTP.fx.glide && a.matches(':focus-visible')) place(a, 0.32); });
+    });
+    ['pointerleave', 'focusout'].forEach(function (type) {
+      row.addEventListener(type, function () { if (CTP.fx.glide) place(links[current], 0.42); });
+    });
+    window.addEventListener('resize', settle);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(settle);
     nav.classList.add('live');
-    place();
+    settle();
     spy();
   })();
 
   /* ----- Before and after sliders: --n (0 to 100) moves the photo edge and the handle ----- */
-  $$('.ba').forEach(function (box) {
-    var input = $('input', box), before = $('.l1', box), after = $('.l2', box);
-    function update() {
-      var n = Number(input.value), x = n / 100 * box.clientWidth;
-      box.style.setProperty('--n', n);
-      input.setAttribute('aria-valuetext', Math.round(n) + '%');
-      box.classList.toggle('lo', x < before.offsetLeft + before.offsetWidth + 6);
-      box.classList.toggle('hi', x > after.offsetLeft - 6);
+  CTP.sliders = $$('.ba').map(function (box) {
+    var input = $('input', box), before = $('.l1', box), after = $('.l2', box), low, high;
+    var slider = { box: box, input: input, n: 50, draw: draw };
+    function measure() { // where the handle reaches the BEFORE and AFTER labels, in %
+      var w = box.clientWidth || 1;
+      low = (before.offsetLeft + before.offsetWidth + 6) / w * 100;
+      high = (after.offsetLeft - 6) / w * 100;
+      labels();
     }
-    input.addEventListener('input', update);
-    window.addEventListener('resize', update);
-    update();
+    function labels() {
+      box.classList.toggle('lo', slider.n < low);
+      box.classList.toggle('hi', slider.n > high);
+    }
+    function draw() {
+      box.style.setProperty('--n', slider.n);
+      labels();
+    }
+    function say() { input.setAttribute('aria-valuetext', Math.round(input.value) + '%'); }
+    input.addEventListener('input', function () {
+      say();
+      if (CTP.fx.slide) { CTP.fx.slide(slider, Number(input.value)); return; }
+      slider.n = Number(input.value);
+      draw();
+    });
+    window.addEventListener('resize', measure);
+    say();
+    measure();
+    return slider;
   });
 
   /* ----- Lightbox ----- */
@@ -112,7 +144,7 @@
     var box = $('.lbx'), stage = $('.lbi', box), back = $('.lbbg', box);
     var title = $('b', box), count = $('.lbt span', box), caption = $('.lbc span', box);
     var prev = $('.lbn.p', box), next = $('.lbn.n', box);
-    var items = [], index = 0, trigger = null, swipe = null;
+    var items = [], thumbs = [], index = 0, trigger = null, swipe = null, closing = false;
 
     /* Each service section's thumbnails are one set */
     $$('.strip').forEach(function (section) {
@@ -122,9 +154,9 @@
         return { src: tile.dataset.full || img.getAttribute('src'), alt: video ? 'Brush clearing video' : img.alt, video: video };
       });
       var name = $('h3', section).textContent;
-      tiles.forEach(function (tile, i) { tile.addEventListener('click', function () { open(name, set, i, tile); }); });
+      tiles.forEach(function (tile, i) { tile.addEventListener('click', function () { open(name, set, tiles, i, tile); }); });
       var more = $('.more', section);
-      more.addEventListener('click', function () { open(name, set, 0, more); });
+      more.addEventListener('click', function () { open(name, set, tiles, 0, more); });
     });
 
     function media(item) {
@@ -133,6 +165,9 @@
         el = document.createElement('video');
         el.controls = el.autoplay = el.loop = el.muted = el.playsInline = true;
         el.poster = item.src;
+        el.width = 718; // its real size, so the space is right before it loads
+        el.height = 402;
+        el.style.height = 'auto';
         el.setAttribute('aria-label', item.alt);
         $$('.hbg source').forEach(function (source) { el.appendChild(source.cloneNode()); });
       } else {
@@ -161,8 +196,19 @@
     function others(on) {
       Array.prototype.forEach.call(document.body.children, function (el) { if (el !== box) el.inert = on; });
     }
-    function open(name, set, i, from) {
+    /* Next or previous: the photo leaves, then the new one arrives */
+    function step(by) {
+      if (closing) return;
+      function go() {
+        show(index + by);
+        if (CTP.fx.photoIn) CTP.fx.photoIn($('.lbimg', stage), by, [count, caption]);
+      }
+      if (CTP.fx.photoOut) CTP.fx.photoOut($('.lbimg', stage), by, go); else go();
+    }
+    var parts = { back: back, bars: $$('.lbt, .lbc, .lbn', box) };
+    function open(name, set, tiles, i, from) {
       items = set;
+      thumbs = tiles;
       trigger = from;
       title.textContent = name;
       box.setAttribute('aria-label', name);
@@ -171,8 +217,15 @@
       CTP.lockScroll(true);
       others(true);
       box.focus({ preventScroll: true });
+      if (CTP.fx.openPhoto) CTP.fx.openPhoto($('.lbimg', stage), thumbs[i], parts);
     }
     function close() {
+      if (closing) return;
+      closing = true;
+      if (CTP.fx.closePhoto) CTP.fx.closePhoto($('.lbimg', stage), thumbs[index], parts, done); else done();
+    }
+    function done() {
+      closing = false;
       box.hidden = true;
       $('.lbimg', stage).remove();
       others(false);
@@ -181,13 +234,13 @@
     }
 
     $('.lbt button', box).addEventListener('click', close);
-    prev.addEventListener('click', function () { show(index - 1); });
-    next.addEventListener('click', function () { show(index + 1); });
+    prev.addEventListener('click', function () { step(-1); });
+    next.addEventListener('click', function () { step(1); });
     box.addEventListener('keydown', function (e) {
       var inVideo = e.target.tagName === 'VIDEO'; // its arrow keys move through the video
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
-      else if (e.key === 'ArrowRight' && !inVideo) { e.preventDefault(); show(index + 1); }
-      else if (e.key === 'ArrowLeft' && !inVideo) { e.preventDefault(); show(index - 1); }
+      else if (e.key === 'ArrowRight' && !inVideo) { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowLeft' && !inVideo) { e.preventDefault(); step(-1); }
       else if (e.key === 'Tab') {
         var stops = $$('button, video', box), first = stops[0], last = stops[stops.length - 1];
         if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); last.focus(); }
@@ -198,12 +251,13 @@
     /* Swipe sideways to change, down to close. A tap on the dark area closes. */
     function settle() {
       var el = $('.lbimg', stage);
+      if (CTP.fx.settlePhoto) { CTP.fx.settlePhoto(el, back); return; }
       if (el) { el.style.transition = 'transform .2s'; el.style.transform = ''; }
       back.style.opacity = '';
     }
     stage.addEventListener('pointerdown', function (e) {
       if (!e.isPrimary) { swipe = null; settle(); return; } // two fingers: zooming
-      if (e.button !== 0 || e.target.closest('button, video')) return;
+      if (closing || e.button !== 0 || e.target.closest('button, video')) return;
       if (window.visualViewport && visualViewport.scale > 1.01) return; // zoomed in: let it pan
       swipe = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, axis: '', target: e.target };
     });
@@ -216,6 +270,7 @@
         swipe.axis = Math.abs(swipe.dx) >= Math.abs(swipe.dy) ? 'x' : 'y';
       }
       var el = $('.lbimg', stage), down = Math.max(0, swipe.dy);
+      if (CTP.fx.dragPhoto) { CTP.fx.dragPhoto(el, swipe.axis === 'x' ? swipe.dx : 0, swipe.axis === 'y' ? down : 0, back); return; }
       el.style.transition = 'none';
       el.style.transform = swipe.axis === 'x' ? 'translateX(' + swipe.dx + 'px)' : 'translateY(' + down + 'px)';
       if (swipe.axis === 'y') back.style.opacity = 1 - Math.min(0.55, down / 520);
@@ -225,7 +280,7 @@
       if (!s || !e.isPrimary) return;
       swipe = null;
       if (!s.axis) { if (s.target === stage) close(); }
-      else if (s.axis === 'x' && Math.abs(s.dx) > 56) show(index + (s.dx < 0 ? 1 : -1));
+      else if (s.axis === 'x' && Math.abs(s.dx) > 56) step(s.dx < 0 ? 1 : -1);
       else if (s.axis === 'y' && s.dy > 90) close();
       else settle();
     });

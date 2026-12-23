@@ -7,15 +7,46 @@
   var $ = function (selector, from) { return (from || document).querySelector(selector); };
   var $$ = function (selector, from) { return Array.prototype.slice.call((from || document).querySelectorAll(selector)); };
 
+  /* js/motion.js fills CTP.fx with animations while motion is on. Every use of it is optional:
+     without them things open, close and change at once. */
+  var CTP = window.CTP = { $: $, $$: $$, reduced: reduced, fx: {} };
+
+  /* Parts that are built later (map, reviews) tell; js/motion.js asks. Works in either order. */
+  var told = {}, waiting = {};
+  CTP.tell = function (name, data) {
+    told[name] = data;
+    (waiting[name] || []).forEach(function (fn) { fn(data); });
+  };
+  CTP.when = function (name, fn) {
+    if (told[name]) fn(told[name]);
+    else (waiting[name] = waiting[name] || []).push(fn);
+  };
+
   /* Stops the page behind an open panel from scrolling, without a sideways jump */
+  CTP.lockScroll = lockScroll;
   function lockScroll(on) {
     var gap = window.innerWidth - root.clientWidth;
     root.style.overflow = on ? 'hidden' : '';
     document.body.style.paddingRight = on && gap > 0 ? gap + 'px' : '';
   }
 
+  /* Shows or hides a panel, with its animation if there is one */
+  function reveal(name, panel, open, isOpen, closed) {
+    if (open) {
+      panel.hidden = false;
+      if (CTP.fx.open) CTP.fx.open(name, panel);
+      return;
+    }
+    function done() {
+      if (isOpen()) return; // opened again in the meantime
+      panel.hidden = true;
+      if (closed) closed();
+    }
+    if (CTP.fx.close) CTP.fx.close(name, panel, done); else done();
+  }
+
   /* A button that shows and hides one panel. Esc, a press outside and tabbing away all close it. */
-  function toggle(button, panel, area, options) {
+  function toggle(name, button, panel, area, options) {
     options = options || {};
     var api = {
       isOpen: false,
@@ -23,9 +54,10 @@
         if (open === api.isOpen) return;
         if (open) toggles.forEach(function (t) { if (t !== api) t.set(false); });
         api.isOpen = open;
-        panel.hidden = !open;
         button.setAttribute('aria-expanded', String(open));
+        if (open) panel.hidden = false;
         if (options.onChange) options.onChange(open);
+        reveal(name, panel, open, function () { return api.isOpen; }, options.onClosed);
       }
     };
     button.addEventListener('click', function () { api.set(!api.isOpen); });
@@ -44,41 +76,47 @@
     return api;
   }
   var toggles = [];
+  CTP.anyOpen = function () { return toggles.some(function (t) { return t.isOpen; }); };
   function closeAll() { toggles.forEach(function (t) { t.set(false); }); }
 
   /* ----- Phone and tablet menu ----- */
   var menuButton = $('.menubtn'), panel = $('#mnav'), scrim = $('.scrim');
-  var menu = toggle(menuButton, panel, header, {
+  var menu = toggle('menu', menuButton, panel, header, {
     onChange: function (open) {
-      scrim.hidden = !open;
+      if (open) scrim.hidden = false;
       header.classList.toggle('menu-open', open);
       $('span', menuButton).textContent = open ? 'Close' : 'Menu';
       lockScroll(open);
       if (open) {
         panel.style.maxHeight = Math.round(window.innerHeight - header.getBoundingClientRect().bottom) + 'px';
         panel.scrollTop = 0;
-      } else {
-        showServices(false);
       }
+    },
+    onClosed: function () {
+      scrim.hidden = true;
+      servicesOpen = false;
+      servicesList.hidden = true;
+      servicesButton.setAttribute('aria-expanded', 'false');
     }
   });
   scrim.addEventListener('click', function () { menu.set(false); });
 
-  var servicesButton = $('button.mi', panel), servicesList = $('#msub');
+  var servicesButton = $('button.mi', panel), servicesList = $('#msub'), servicesOpen = false;
   function showServices(open) {
-    servicesList.hidden = !open;
+    servicesOpen = open;
     servicesButton.setAttribute('aria-expanded', String(open));
+    reveal('list', servicesList, open, function () { return servicesOpen; });
   }
-  servicesButton.addEventListener('click', function () { showServices(servicesList.hidden); });
+  servicesButton.addEventListener('click', function () { showServices(!servicesOpen); });
   window.matchMedia('(min-width: 900px)').addEventListener('change', function () { closeAll(); });
 
   /* ----- Desktop SERVICES dropdown ----- */
-  toggle($('.nav .nb'), $('#svcmenu'), $('.svcw'));
+  toggle('services', $('.nav .nb'), $('#svcmenu'), $('.svcw'));
 
   /* ----- Floating contact button ----- */
   var fab = $('.fabw'), pop = $('#fabpop');
   pop.tabIndex = -1;
-  var popup = toggle($('.fab', fab), pop, fab, {
+  var popup = toggle('contact', $('.fab', fab), pop, fab, {
     onChange: function (open) {
       if (open) pop.focus({ preventScroll: true });
       onScroll();
@@ -86,15 +124,25 @@
   });
   $('.x', pop).addEventListener('click', function () {
     popup.set(false);
-    if (fab.classList.contains('on')) $('.fab', fab).focus({ preventScroll: true });
+    if (fabOn) $('.fab', fab).focus({ preventScroll: true });
   });
 
   /* ----- On scroll: header shadow, contact button after 560px ----- */
+  var topBar = $('.tb'), fabOn = false;
+  function showFab(on) {
+    if (on === fabOn) return;
+    fabOn = on;
+    if (on) fab.classList.add('on');
+    if (CTP.fx.fab) CTP.fx.fab(on, $('.fab', fab), hide); else hide();
+    function hide() { if (!fabOn) fab.classList.remove('on'); }
+  }
+  CTP.onScroll = onScroll;
   function onScroll() {
     var y = window.scrollY;
-    header.classList.toggle('stk', y > 4 && header.getBoundingClientRect().top <= 0.5);
-    if (y >= 560) fab.classList.add('on');
-    else if (!popup.isOpen) fab.classList.remove('on');
+    // data-away: js/motion.js has moved the header out of view
+    header.classList.toggle('stk', y > 4 && y >= topBar.offsetHeight && !header.hasAttribute('data-away'));
+    if (y >= 560) showFab(true);
+    else if (!popup.isOpen) showFab(false);
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
@@ -115,6 +163,4 @@
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
     target.focus({ preventScroll: true });
   });
-
-  window.CTP = { $: $, $$: $$, reduced: reduced, lockScroll: lockScroll };
 })();
